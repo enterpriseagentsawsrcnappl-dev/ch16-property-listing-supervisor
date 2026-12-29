@@ -6,14 +6,63 @@ wrote it. The draft stops at `draft_ready`: only the owning realtor can approve 
 can be published. Copy is screened for fair-housing risky phrases, and a failing draft is replaced by neutral,
 facts-only copy.
 
-PRD: [PRD-CH16-PROPERTY-LISTING-SUPERVISOR](../../../PRDs/PRD-CH16-PROPERTY-LISTING-SUPERVISOR.md)
+## Architecture and flow diagrams
+
+Short forms. Full diagrams with notes are in [docs/architecture.md](docs/architecture.md), [docs/request-flow.md](docs/request-flow.md), [docs/agentic-flow.md](docs/agentic-flow.md) and [docs/mcp-agent-invocations.md](docs/mcp-agent-invocations.md).
+
+Components:
+
+```mermaid
+flowchart LR
+    Realtor["Realtor (X-Realtor-Id)"] --> API["app/main.py FastAPI"]
+    API --> Supervisor["app/agent.py ListingSupervisor (LangGraph)"]
+    Supervisor --> Tools["app/tools.py specialists' tools"]
+    Tools --> Store["app/store.py Store"]
+```
+
+Request flow:
+
+```mermaid
+sequenceDiagram
+    participant Client as Realtor client
+    participant API as app/main.py
+    participant Sup as ListingSupervisor
+    Client->>API: POST /v1/listings
+    API->>Sup: create_listing
+    Sup-->>API: listing with draft (draft_ready)
+    API-->>Client: 201 ListingOut
+```
+
+Agentic flow:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Supervisor
+    Supervisor --> Specialist: next not run
+    Specialist --> Supervisor
+    Supervisor --> Assemble: all done
+    Assemble --> DraftReady
+    DraftReady --> Approved: realtor approves
+    Approved --> Published: realtor publishes
+```
+
+MCP and tool invocations:
+
+```mermaid
+sequenceDiagram
+    participant Spec as Specialist node
+    participant MCP as app/mcp_server.py (FastMCP)
+    participant Tools as app/tools.py
+    Spec->>Tools: applicable_rules, comparable_sales, screen_copy
+    MCP->>Tools: disclosure.rules, comparables.search
+```
 
 ## Architecture
 
 - `app/agent.py`: the supervisor as a LangGraph `StateGraph`:
   `supervisor -> photos | pricing | disclosure | marketing -> supervisor ... -> assemble -> END`.
   The supervisor picks the next specialist that has not run yet. Specialists write results into the listing
-  record and never publish. The graph is used because the PRD has a multi-step workflow and an approval gate.
+  record and never publish. The graph is used because the workflow has several steps and an approval gate.
 - `app/tools.py`: plain-Python tools (`get_realtor`, `get_listing`, `save_listing`, `rules_for_state`,
   `applicable_rules`, `comparable_sales`, `price_range`, `screen_copy`, `approve_listing`, `publish_listing`).
   The supervisor graph, REST API and MCP server all call them. Approval and publishing check ownership.

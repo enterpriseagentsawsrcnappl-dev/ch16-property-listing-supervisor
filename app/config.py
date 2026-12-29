@@ -12,8 +12,8 @@ class Settings(BaseSettings):
     model_provider: str = "offline"          # "offline" or "bedrock" (copy and photo labels)
     bedrock_model_id: str = "anthropic.claude-3-5-haiku-20241022-v1:0"
     aws_region: str = "us-east-1"
-    max_photos: int = 20                     # PRD FR1: up to 20 photos per listing
-    draft_budget_seconds: float = 90.0       # PRD acceptance: a draft in under 90 seconds
+    max_photos: int = 20                     # up to 20 photos per listing
+    draft_budget_seconds: float = 90.0       # a draft in under 90 seconds
 
 
 @lru_cache

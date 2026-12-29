@@ -24,8 +24,7 @@ app = FastAPI(
     title="Property Listing Assistant with Supervisor and Specialists (ch16)",
     version="0.1.0",
     description="A supervisor routes photo labelling, pricing, disclosure and marketing work to specialists and "
-                "assembles a draft. Each sentence names its source. Only the owning realtor can approve and publish. "
-                "PRD: PRD-CH16-PROPERTY-LISTING-SUPERVISOR.",
+                "assembles a draft. Each sentence names its source. Only the owning realtor can approve and publish.",
 )
 
 
